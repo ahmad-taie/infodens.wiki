@@ -17,6 +17,7 @@ Libraries used:
 - SciPy
 - NLTK (for POS tagging and tokenizing)
 - sciKit-learn
+- Joblib (multiprocessing)
 
 Optional libraries (per usage):
 - gensim
