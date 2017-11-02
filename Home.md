@@ -26,7 +26,9 @@ Optional libraries (per usage):
 
 In addition for Language Model features, you will need to provide the path for the binaries of KenLM or SRILM.
 
-# Developer's Guide 
+## Developer's Guide 
+
+# Adding a feature extractor
 
 To add a new feature, simply add a new .py file in the folder ```infodens/feature_extractor```
 The file should have a class that inherents the ```Feature_extractor``` class. You then proceed to create your feature extractor function which is simply a method in the class but has the decorator ```@featid(n)``` where n is the id you give to your feature. Handling the feature IDs is the responsibility of the feature creator, so add an ID that is not in use.
@@ -65,6 +67,22 @@ class Surface_features(Feature_extractor):
 
         return aveWordLen
 ```
+
+# Adding a classifier
+
+The toolkit provides many of scikit's classifiers. Feel free to modify the parameters for your runs in the respective file for the classifier. If you want to add your own, continue reading..
+
+Classifiers (or regressors) are discovered by the classifier manager via being subclasses of the class "Classifier".
+To define one:
+
+1- Create a new .py file in the "classifier" directory with the chosen name of your classifier. 
+2- Define a class for your new classifier and inherit from the "Classifier" base class. Note that it is required to have the classifier name and its file's name to be the same (but the file name can be just a lower case version of the class name). 
+3- Write a "train" method which will contain your classifier's definition and training. Consult the Classifier parent object to see how your class will be used and the provided classifiers for examples of implementation.
+4- If needed, Override the "evaluate" and "runClassifier" methods to provide and return the evaluation metrics required and how to run them to return the classification report.
+5- If needed, override the "rankFeats" method with your preferred feature ranking method for that classifier/regressor.
+
+
+# Activity diagram (toolkit pipeline)
 
 The following activity diagram shows the pipeline of the toolkit to aid developers in modifying and extending the code to their needs.
 ![Activity diagram](https://github.com/ahmad-taie/infodens/blob/master/userdoc/activity.png)
