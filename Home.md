@@ -15,15 +15,13 @@ The easy way to use it, is to get a full Python distribution (Anaconda, Canopy .
 Libraries used:
 - NumPy
 - SciPy
-- NLTK (for POS tagging and tokenizing)
+- NLTK (Download data for POS tagging and tokenizing)
 - sciKit-learn
 - Joblib (multiprocessing)
-
-Optional libraries (per usage):
 - gensim
 - arff (exporting in arff format)
 
-In addition for Language Model features, you will need to provide the path for the binaries of KenLM or SRILM.
+In addition for Language Model features, you will need to provide the path for the binaries of KenLM or SRILM. Download and compile either of them. KenLM is recommended.
 
 ## Developer's Guide 
 
