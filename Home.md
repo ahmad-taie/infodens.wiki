@@ -32,7 +32,8 @@ The file should have a class that inherents the ```Feature_extractor``` class. Y
 
 The feature function takes as input (other than ```self```) an ```argString``` variable, which is a string passed in the config file and is left to each feature extractor to define. And finally, the ```preprocessReq``` flag, this flag tells the function if this is a preprocessing call, in which the function calls the preprocessor to invoke the operations it needs. The preprocessor's functions are idempotent. This is done to prevent the duplication of preprocessing operations, for example POS tagging or building language models.
 
-Finally, the feature must return a Scipy sparse lil matrix with dimension ```(n x m)``` where ```n``` is the number of sentences in the input file (mandatory) and ```m``` is the feature vector's length, which can vary depending on your feature.
+Finally, the feature extractor must return a Scipy sparse lil matrix with dimension ```(n x m)``` where ```n``` is the number of sentences in the input file (mandatory) and ```m``` is the feature vector's length, which can vary depending on your feature. 
+Optionally, the feature extractor should return another parameter: A string describing the feature(s). For example, a list for what each feature in the feature vector represents.
 
 So in summary, below we give an example of a simple feature:
 
@@ -62,7 +63,7 @@ class Surface_features(Feature_extractor):
                 aveWordLen[i] = (float(length) / len(sentence))
             i += 1
 
-        return aveWordLen
+        return aveWordLen, "This feature is the Average sentence length"
 ```
 
 # Adding a classifier
