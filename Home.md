@@ -1,74 +1,48 @@
 # Infodens
 
-The aim of the project is a toolkit that makes it easy and fast to do machine learning tasks on text.
-
-The toolkit is developed with three goals in mind:
-
-1- Easy to get it running.  
-2- Easy to develop text related features.  
-3- Easy to test the performance of those features.  
-
-It is coded entirely in Python.
-
-The easy way to use it, is to get a full Python distribution (Anaconda, Canopy ..etc).
-
-Libraries used:
-- NumPy
-- SciPy
-- NLTK (Download data for POS tagging and tokenizing)
-- sciKit-learn
-- Joblib (multiprocessing)
-- gensim
-- arff (exporting in arff format)
-
-In addition for Language Model features, you will need to provide the path for the binaries of KenLM or SRILM. Download and compile either of them. KenLM is recommended.
-
 ## Developer's Guide 
 
 # Adding a feature extractor
 
 To add a new feature, simply add a new .py file in the folder ```infodens/feature_extractor```
-The file should have a class that inherents the ```Feature_extractor``` class. You then proceed to create your feature extractor function which is simply a method in the class but has the decorator ```@featid(n)``` where n is the id you give to your feature. Handling the feature IDs is the responsibility of the feature creator, so add an ID that is not in use.
+The file should have a class that inherits from the ```Feature_extractor``` class. You then proceed to create your feature extractor function which is simply a method in the class that has the decorator ```@featid(n)``` where n is the id you give to your feature. Handling the feature IDs is the responsibility of the feature creator, so add an ID that is not in use.
 
-The feature function takes as input (other than ```self```) an ```argString``` variable, which is a string passed in the config file and is left to each feature extractor to define. And finally, the ```preprocessReq``` flag, this flag tells the function if this is a preprocessing call, in which the function calls the preprocessor to invoke the operations it needs. The preprocessor's functions are idempotent. This is done to prevent the duplication of preprocessing operations, for example POS tagging or building language models.
+The feature function takes as input (other than ```self```) an ```argString``` variable, which is a string passed in the config file and is left to each feature extractor to define. And finally, the ```preprocessReq``` flag, this flag tells the function if this is a preprocessing call, in which the function calls the preprocessor to invoke the operations it needs. The preprocessor's functions are idempotent. This is done to prevent the duplication of preprocessing operations, for example, POS tagging or building language models, as they are parallel processed before extraction, and then shared during the parallel processed feature extraction process.
 
-Finally, the feature extractor must return a Scipy sparse lil matrix with dimension ```(n x m)``` where ```n``` is the number of sentences in the input file (mandatory) and ```m``` is the feature vector's length, which can vary depending on your feature. 
-Optionally, the feature extractor should return another parameter: A string describing the feature(s). For example, a list for what each feature in the feature vector represents.
+Finally, the feature extractor must return 2 Scipy sparse lil matrices with dimensions ```(n x m)``` and ```(l x m)``` where ```n``` is the number of sentences in the training input file (mandatory), ```l``` is the number of sentences in the test input file and ```m``` is the feature vector's length, which can vary depending on your feature. 
+Optionally, the feature extractor should return another parameter: A string describing the feature(s). For example, a list for what each feature in the feature vector represents. For learned features, the preprocessor gives access to the labels of the training set only which can then, along with the training sentences, be used to learn a text representation. The learned model can then be used to extract a representation for the test set.
 
 So in summary, below we give an example of a simple feature:
 
 ```
 class Surface_features(Feature_extractor):
     
-    @featid(1)    
-    def averageWordLength(self, argString, preprocessReq=0):
-        '''Find average word length of every sentence and return list. '''
+    def getSentLen(self, sentences):
+        sentLen = []
+        for sent in sentences:
+            sentLen.append(len(sent))
+        return sparse.lil_matrix(sentLen).transpose()
+
+    @featid(10)
+    def sentenceLength(self, argString, preprocessReq=0):
+        '''Find length of every sentence and return list. '''
 
         if preprocessReq:
             # Request all preprocessing functions to be prepared
-            self.preprocessor.getSentCount()
             self.preprocessor.gettokenizeSents()
+            self.testPreprocessor.gettokenizeSents()
             return 1
 
-        # Define an empty sparse lil matrix
-        aveWordLen = sparse.lil_matrix((self.preprocessor.getSentCount(), 1))
+        sentLen = self.getSentLen(self.preprocessor.gettokenizeSents())
+        testSentLen = self.getSentLen(self.testPreprocessor.gettokenizeSents())
 
-        # Loop and fill it.
-        i = 0
-        for sentence in self.preprocessor.gettokenizeSents():
-            if len(sentence) is 0:
-                aveWordLen[i] = 0
-            else:
-                length = sum([len(s) for s in sentence])
-                aveWordLen[i] = (float(length) / len(sentence))
-            i += 1
+        return sentLen, testSentLen, "Sentence Length"
 
-        return aveWordLen, "This feature is the Average sentence length"
 ```
 
 # Adding a classifier
 
-The toolkit provides many of scikit's classifiers. Feel free to modify the parameters for your runs in the respective file for the classifier. If you want to add your own, continue reading..
+The toolkit provides many of scikit's classifiers and a Keras classifier. Feel free to modify the parameters for your runs in the respective file for the classifier. If you want to add your own, continue reading..
 
 Classifiers (or regressors) are discovered by the classifier manager via being subclasses of the class ```Classifier```
   
@@ -80,6 +54,13 @@ To define one:
 4- If needed, Override the ```evaluate``` and ```runClassifier``` methods to provide and return the evaluation metrics required and how to run them to return the classification report.  
 5- If needed, override the ```rankFeats``` method with your preferred feature ranking method for that classifier/regressor.  
 
+# Adding an output format 
+
+To add a custom output format, the file to edit is the ```format_writer.py``` and the steps are as follows:
+
+1- Add a class method to the class ```Format_writer``` which takes the arguments:  ```X, Y, theFile``` namely the input matrix, output labels, and the name of the output file respectively.   
+2- Write the method's code that is responsible for creating the file and writing the features.   
+3- To make it callable, give a name to the format, and in the class's ```__init__``` method, add the new method and its name in the ```self.formatwriters``` dictionary. The key is a string of the format name, which is also used to request that format in the configuration file, and the value is the method.   
 
 # Activity diagram (toolkit pipeline)
 
